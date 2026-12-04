@@ -53,6 +53,16 @@ td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;white-
 .tt{margin-top:-6px}.tt .fill{transition:none}
 textarea{width:100%;min-height:320px;font:inherit;font-size:15px;line-height:1.7;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;margin-bottom:12px}
 code{background:var(--ai-soft);padding:1px 6px;border-radius:6px;font-size:14px}
+.nm{width:100%;font:inherit;font-size:18px;font-weight:700;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin:6px 0 18px}
+.nm:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.err{color:var(--ng);margin:8px 0 0;min-height:1.6em}
+.pts{font-weight:900;color:var(--ai)}
+.lb td,.lb th{padding:10px 6px}
+.lb tr.me td{background:var(--ai-soft);font-weight:700}
+.lb .rk{width:44px;text-align:center}
+.lb .sc{text-align:right;font-weight:900}
+.note{font-size:14px;color:var(--sub);margin-top:12px}
+.rank{text-align:center;margin:0 0 14px;min-height:3.2em}
 @media (prefers-reduced-motion:reduce){.fill{transition:none}}
 </style>
 </head>
@@ -185,7 +195,27 @@ function options(v,ans){const s=v[0].slice(0,-1),cw=(v[5]||[]).slice(0,3);
  if(v[3]===3&&v[0]!=="来る")c=SUF.map(x=>v[0].slice(0,-2)+"す"+x).filter(x=>x!==ans);
  const k=cw.filter(x=>x!==ans);return shuffle([ans,...k,...shuffle(c.filter(x=>!k.includes(x))).slice(0,3-k.length)])}
 const DEF=V.slice();
-let S={filter:0,mode:2,time:0,count:10,cur:{},timer:null,pool:[],i:0,score:0,wrong:[],done:false};
+let S={pm:0,bk:null,filter:0,mode:2,time:0,count:10,cur:{},timer:null,pool:[],i:0,score:0,wrong:[],done:false,name:"",pts:0,secs:0,t0:0,ranked:true};
+try{S.name=localStorage.getItem("teQuizName")||""}catch(e){}
+/* ===== 排行榜資料層：優先用共用資料庫，沒有的話退回只存在本機 ===== */
+let DB=null;
+(async()=>{try{if(window.claude&&claude.use){DB=await Promise.race([claude.use("db"),new Promise(r=>setTimeout(()=>r(null),10000))])}}catch(e){DB=null}})();
+const LK="teQuizScores";
+const keyOf=n=>n.trim().normalize("NFKC").toLowerCase();
+const hex=n=>Array.from(new TextEncoder().encode(keyOf(n))).map(b=>b.toString(16).padStart(2,"0")).join("");
+function localAll(){try{return JSON.parse(localStorage.getItem(LK)||"{}")}catch(e){return{}}}
+function sortBoard(a){return a.sort((x,y)=>y.score-x.score||x.ts-y.ts)}
+async function loadBoard(){
+ if(DB){const q=await DB.collection("scores").orderBy("score","desc").limit(200).get();return{shared:true,rows:sortBoard(q.docs.map(d=>d.data()))}}
+ return{shared:false,rows:sortBoard(Object.values(localAll()))}}
+async function saveBest(){
+ const rec={name:S.name,score:S.pts,correct:S.score,total:S.pool.length,ts:Date.now()},id=hex(S.name);
+ if(DB){const ref=DB.collection("scores").doc(id),sn=await ref.get(),prev=sn.exists?sn.data().score:-1;
+  if(rec.score>prev){await ref.set(rec);return{shared:true,newBest:true,prev:Math.max(prev,0)}}return{shared:true,newBest:false,best:prev}}
+ const all=localAll(),prev=all[id]?all[id].score:-1;
+ if(rec.score>prev){all[id]=rec;try{localStorage.setItem(LK,JSON.stringify(all))}catch(e){}return{shared:false,newBest:true,prev:Math.max(prev,0)}}
+ return{shared:false,newBest:false,best:prev}}
+function pointsFor(sec){const ref=S.time||10;return 100+Math.round(100*Math.max(0,1-sec/ref))}
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function parse(t){const ok=[],bad=[];t.split(/\r?\n/).forEach((l,n)=>{if(!l.trim())return;const p=l.split(/[,，]/).map(x=>x.trim());const g=+p[3];if(p.length<4||!p[0]||![1,2,3].includes(g)){bad.push(n+1);return}ok.push([p[0],p[1],p[2],g,p[4]||undefined,p.slice(5).filter(Boolean)])});return{ok,bad}}
 function toText(L=V){return L.map(v=>[v[0],v[1],v[2],v[3],v[4]||"",...(v[5]||[])].join(",").replace(/,+$/,"")).join("\n")}
@@ -211,14 +241,21 @@ function editor(){
 }
 const app=document.getElementById("app");
 function home(){
+ if(S.bk){Object.assign(S,S.bk);S.bk=null}
+ const ch=S.pm===1;
  app.innerHTML=`<h1>動詞變て型練習</h1>
- <p class="sub">看到動詞，選出正確的て型。答完會告訴你為什麼。</p>
+ <p class="sub">看到動詞，選出正確的て型。答得越快，積分越高。</p>
  <div class="card">
- ${chips("想練習哪一類？","filter",[["全部",0],["一類",1],["二類",2],["三類",3]])}
- ${chips("題目給什麼形？","mode",[["辭書形",0],["ます形",1],["混合",2]])}
- ${chips("每題限時","time",[["不限時",0],["5 秒",5],["10 秒",10],["20 秒",20]])}
- ${chips("題數","count",[["5 題",5],["10 題",10],["20 題",20],["全部",999]])}
- <button class="btn" id="go">開始（${Math.min(S.count,V.filter(v=>!S.filter||v[3]===S.filter).length)} 題）</button>
+ ${chips("選擇模式","pm",[["練習模式",0],["挑戰模式",1]])}
+ ${ch?`<label for="nm"><b>玩家名字</b></label>
+ <input class="nm" id="nm" maxlength="12" autocomplete="nickname" placeholder="輸入名字（最多 12 字）">`:""}
+ ${ch?`<p class="note" style="margin:0 0 18px">挑戰規則：每題限時 5 秒、共 20 題、全部類別、辭書形與ます形混合。答得越快分數越高，成績會記上排行榜。</p>`:chips("想練習哪一類？","filter",[["全部",0],["一類",1],["二類",2],["三類",3]])}
+ ${ch?"":chips("題目給什麼形？","mode",[["辭書形",0],["ます形",1],["混合",2]])}
+ ${ch?"":chips("每題限時","time",[["不限時",0],["5 秒",5],["10 秒",10],["20 秒",20]])}
+ ${ch?"":chips("題數","count",[["5 題",5],["10 題",10],["20 題",20],["全部",999]])}
+ <button class="btn" id="go">${ch?"開始挑戰":"開始練習"}（${ch?Math.min(20,V.length):Math.min(S.count,V.filter(v=>!S.filter||v[3]===S.filter).length)} 題）</button>
+ <p class="err" id="nerr" role="alert"></p>
+ <button class="btn ghost" id="lb" style="margin-top:0">🏆 排行榜</button>
  <button class="btn ghost" id="edit">編輯題目與選項（目前 ${V.length} 題）</button>
  <details><summary>先複習變化規則</summary><div class="scroll"><table>
  <tr><th>類別</th><th>辭書形結尾</th><th>て型</th><th>例</th></tr>
@@ -230,14 +267,20 @@ function home(){
  <tr><td>二類</td><td>去る＋て</td><td>て</td><td>食べる → 食べて</td></tr>
  <tr><td>三類</td><td>する／来る</td><td>して／来て</td><td>勉強する → 勉強して</td></tr>
  <tr><td>例外</td><td>行く</td><td>行って</td><td>不是 行いて！</td></tr></table></div></details></div>`;
+ const nm=document.getElementById("nm");if(nm){nm.value=S.name;nm.oninput=()=>{S.name=nm.value}}
  app.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;S[b.dataset.g]=+b.dataset.k;home()};
  document.getElementById("edit").onclick=editor;
- document.getElementById("go").onclick=()=>start(V.filter(v=>!S.filter||v[3]===S.filter));
+ document.getElementById("lb").onclick=()=>board();
+ document.getElementById("go").onclick=()=>{if(!ch){start(V.filter(v=>!S.filter||v[3]===S.filter),false);return}S.name=nm.value.trim().replace(/\s+/g," ");
+  if(!S.name){document.getElementById("nerr").textContent="請先輸入玩家名字";nm.focus();return}
+  try{localStorage.setItem("teQuizName",S.name)}catch(e){}
+  start(V.slice(),true)};
 }
-function start(list){if(!list.length){document.getElementById("go").textContent="這一類目前沒有題目";return}S.pool=balanced(list,S.count);S.i=0;S.score=0;S.wrong=[];ask()}
+function start(list,ranked=true){if(!list.length){document.getElementById("go").textContent="這一類目前沒有題目";return}if(ranked){if(!S.bk)S.bk={time:S.time,count:S.count,mode:S.mode,filter:S.filter};S.time=5;S.count=20;S.mode=2;S.filter=0}else if(S.bk){Object.assign(S,S.bk);S.bk=null}
+ S.pool=balanced(list,S.count);S.i=0;S.score=0;S.pts=0;S.secs=0;S.ranked=ranked;S.wrong=[];ask()}
 function ask(){
- const v=S.pool[S.i],[ans,rule]=te(v),opts=options(v,ans),m=S.mode===1||(S.mode===2&&Math.random()<.5),disp=m?masu(v[0],v[3]):v[0],rd=m?masu(v[1],v[3]):v[1];S.done=false;S.cur={m,disp};
- app.innerHTML=`<div class="bar"><span>第 ${S.i+1} / ${S.pool.length} 題</span><span>答對 ${S.score}</span></div>
+ const v=S.pool[S.i],[ans,rule]=te(v),opts=options(v,ans),m=S.mode===1||(S.mode===2&&Math.random()<.5),disp=m?masu(v[0],v[3]):v[0],rd=m?masu(v[1],v[3]):v[1];S.done=false;S.cur={m,disp};S.t0=Date.now();
+ app.innerHTML=`<div class="bar"><span>第 ${S.i+1} / ${S.pool.length} 題</span><span>答對 ${S.score}　<span class="pts">${S.pts} 分</span></span></div>
  <div class="track"><div class="fill" style="width:${S.i/S.pool.length*100}%"></div></div>
  ${S.time?'<div class="track tt"><div class="fill" id="tf" style="width:100%"></div></div>':""}
  <div class="card"><div class="verb" lang="ja">${disp}</div><div class="read" lang="ja">${rd===disp?"&nbsp;":rd}</div><div class="mean">${v[2]}</div>
@@ -249,12 +292,13 @@ function ask(){
  if(S.time){const t0=Date.now(),T=S.time*1000;S.timer=setInterval(()=>{const r=Math.max(0,1-(Date.now()-t0)/T),f=document.getElementById("tf");if(f){f.style.width=r*100+"%";f.style.background=r<.3?"var(--ng)":"var(--ai)"}if(r<=0){clearInterval(S.timer);if(!S.done)pick(null,v,ans,rule)}},100)}
 }
 function pick(b,v,ans,rule){
- S.done=true;clearInterval(S.timer);const right=!!b&&b.dataset.o===ans;
+ S.done=true;clearInterval(S.timer);const right=!!b&&b.dataset.o===ans,sec=(Date.now()-S.t0)/1000,gain=right?pointsFor(sec):0;S.pts+=gain;S.secs+=sec;
  document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.o===ans)x.classList.add("ok")});
  if(right)S.score++;else{if(b)b.classList.add("ng");S.wrong.push({v,ans,rule,disp:S.cur.m?S.cur.disp+"（"+v[0]+"）":v[0],pick:b?b.dataset.o:"時間到"})}
  let p=0;while(p<v[0].length&&p<ans.length&&v[0][p]===ans[p])p++;
  const last=S.i===S.pool.length-1;
  document.getElementById("fb").innerHTML=`<div class="fb ${right?"ok":"ng"}"><b>${right?"答對了！":(b?"差一點，":"時間到！")+"答案是 "+ans}</b>
+ ${right?`<span class="pts"> +${gain} 分</span><span class="sub">（${sec.toFixed(1)} 秒）</span>`:""}
  ${S.cur.m?`<div class="sub" lang="ja" style="margin:4px 0">${S.cur.disp} 的辭書形是 ${v[0]}</div>`:""}<div class="morph" lang="ja">${v[0].slice(0,p)}<b>${v[0].slice(p)}</b> → ${ans.slice(0,p)}<b>${ans.slice(p)}</b></div>
  <span class="tag">${GN[v[3]]}</span> <span>${rule}</span></div>
  <button class="btn" id="next" style="margin-top:14px">${last?"看結果":"下一題"}</button>`;
@@ -264,14 +308,36 @@ function pick(b,v,ans,rule){
 function result(){
  const n=S.pool.length,pct=S.score/n;
  const msg=pct===1?"全對！て型已經在你手上了。":pct>=.7?"不錯，再看看錯的那幾題就穩了。":"沒關係，先看一下規則表再來一次。";
- app.innerHTML=`<h1>練習結果</h1><div class="card"><div class="score">${S.score} / ${n}</div><p class="ask">${msg}</p>
+ app.innerHTML=`<h1>練習結果</h1><div class="card"><div class="score">${S.pts} 分</div><p class="ask" style="margin-bottom:4px">答對 ${S.score} / ${n}　用時 ${S.secs.toFixed(1)} 秒</p>
+ <p class="rank" id="rank" aria-live="polite">${S.ranked?"正在儲存成績⋯":"（練習模式不計入排行榜）"}</p><p class="ask">${msg}</p>
  ${S.wrong.length?`<p><b>答錯的字</b></p>`+S.wrong.map(w=>`<div class="wrong"><span lang="ja" style="font-size:20px;font-weight:700">${w.disp} → ${w.ans}</span><br><span class="sub">${w.rule}（你選了 <span lang="ja">${w.pick}</span>）</span></div>`).join(""):""}
  ${S.wrong.length?`<button class="btn" id="redo" style="margin-top:16px">只練答錯的</button>`:""}
+ ${S.ranked?`<button class="btn ghost" id="toboard">🏆 看排行榜</button>`:""}
  <button class="btn ghost" id="again">回首頁再來一次</button></div>`;
- if(S.wrong.length)document.getElementById("redo").onclick=()=>start(S.wrong.map(w=>w.v));
+ if(S.wrong.length)document.getElementById("redo").onclick=()=>start(S.wrong.map(w=>w.v),false);
+ if(S.ranked){document.getElementById("toboard").onclick=()=>board(S.name);submitScore()}
  document.getElementById("again").onclick=home;
 }
+async function submitScore(){
+ const el=()=>document.getElementById("rank");
+ try{const r=await saveBest(),b=await loadBoard(),k=keyOf(S.name),pos=b.rows.findIndex(x=>keyOf(x.name)===k)+1,t=el();if(!t)return;
+  const where=r.shared?"":"（目前只存在這台裝置）";
+  t.innerHTML=(r.newBest?`<b>🎉 新的個人最高紀錄！</b>${r.prev?`（原本 ${r.prev} 分）`:""}`:`你的最高紀錄是 <b>${r.best}</b> 分`)+(pos?`<br>目前排名第 <b>${pos}</b> 名${where}`:where)}
+ catch(e){const t=el();if(t)t.textContent="成績沒有儲存成功，可能沒有寫入排行榜的權限。"}}
+async function board(me){
+ app.innerHTML=`<h1>🏆 排行榜</h1><div class="card"><p class="sub" id="lbs">載入中⋯</p><div class="scroll" id="lbt"></div><button class="btn" id="bk" style="margin-top:16px">回首頁</button></div>`;
+ document.getElementById("bk").onclick=home;
+ try{const b=await loadBoard(),k=me?keyOf(me):"",st=document.getElementById("lbs");if(!st)return;
+  if(!b.rows.length){st.textContent="還沒有人上榜，成為第一個吧！";return}
+  st.textContent=b.shared?"每位玩家只保留一筆最高紀錄。":"目前只能顯示這台裝置上的紀錄。";
+  const md=["🥇","🥈","🥉"],t=document.createElement("table");t.className="lb";
+  t.innerHTML="<tr><th class='rk'>名次</th><th>玩家</th><th class='sc'>積分</th><th>答對</th></tr>";
+  b.rows.slice(0,50).forEach((r,i)=>{const tr=t.insertRow();if(k&&keyOf(r.name)===k)tr.className="me";
+   [md[i]||i+1,r.name,r.score,r.correct+"/"+r.total].forEach((v,j)=>{const c=tr.insertCell();c.textContent=v;if(j===0)c.className="rk";if(j===2)c.className="sc"})});
+  document.getElementById("lbt").appendChild(t)}
+ catch(e){const st=document.getElementById("lbs");if(st)st.textContent="讀不到排行榜，請稍後再試。"}}
 document.addEventListener("keydown",e=>{
+ if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;
  if(!S.done&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll(".opt")[+e.key-1];if(o)o.click()}
 });
 home();
