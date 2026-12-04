@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>動詞變て型練習</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f7;--card:#ffffff;--ink:#1b2a41;--sub:#5d6b82;--line:#d5dce8;--ai:#2f4b9a;--ai-soft:#e3e9f7;--ok:#237a55;--ok-soft:#dcf1e6;--ng:#b3392f;--ng-soft:#f8e1de;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a2b;--card:#1b2640;--ink:#eaf0fb;--sub:#9aa8c4;--line:#2e3b5c;--ai:#8fa8f0;--ai-soft:#25335c;--ok:#6fd1a3;--ok-soft:#1c3b30;--ng:#f08a80;--ng-soft:#432320;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a2b;--card:#1b2640;--ink:#eaf0fb;--sub:#9aa8c4;--line:#2e3b5c;--ai:#8fa8f0;--ai-soft:#25335c;--ok:#6fd1a3;--ok-soft:#1c3b30;--ng:#f08a80;--ng-soft:#432320;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;font-weight:900;margin:8px 0 4px;letter-spacing:.02em}
+p{margin:0 0 12px}
+.sub{color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{color:#101830}}
+.btn{display:block;width:100%;border:0;background:var(--ai);color:#fff;font:inherit;font-weight:700;font-size:17px;padding:14px;border-radius:14px;cursor:pointer}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#101830}}
+.btn.ghost{background:transparent;color:var(--ai);border:1.5px solid var(--ai);margin-top:10px}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:700;color:var(--ai)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;white-space:nowrap}
+.bar{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:14px;margin-bottom:10px}
+.track{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:16px}
+.fill{height:100%;background:var(--ai);transition:width .3s}
+.verb{font-size:clamp(40px,11vw,64px);font-weight:900;text-align:center;line-height:1.2;margin:10px 0 0}
+.read{text-align:center;color:var(--sub);font-size:18px}
+.mean{text-align:center;color:var(--sub);margin-bottom:18px}
+.ask{text-align:center;font-weight:700;margin-bottom:14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{font:inherit;font-size:24px;font-weight:700;padding:16px 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.ng{border-color:var(--ng);background:var(--ng-soft)}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--ai-soft)}
+.fb.ok{background:var(--ok-soft)}.fb.ng{background:var(--ng-soft)}
+.morph{font-size:26px;font-weight:700;margin:4px 0}
+.morph b{color:var(--ai);font-weight:900}
+.tag{display:inline-block;font-size:13px;padding:1px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--sub)}
+.score{font-size:56px;font-weight:900;text-align:center;margin:6px 0}
+.wrong{border-top:1px solid var(--line);padding:10px 0}
+.tt{margin-top:-6px}.tt .fill{transition:none}
+textarea{width:100%;min-height:320px;font:inherit;font-size:15px;line-height:1.7;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;margin-bottom:12px}
+code{background:var(--ai-soft);padding:1px 6px;border-radius:6px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+let V=[
+["待つ","まつ","等待",1],
+["行く","いく","去（例外！）",1],
+["読む","よむ","讀",1],
+["降る","ふる","下（雨、雪）",1],
+["弾く","ひく","彈（鋼琴、吉他）",1],
+["歌う","うたう","唱歌",1],
+["飲む","のむ","喝",1],
+["作る","つくる","製作",1],
+["休む","やすむ","休息",1],
+["住む","すむ","居住",1],
+["座る","すわる","坐",1],
+["働く","はたらく","工作",1],
+["貸す","かす","借出",1],
+["立つ","たつ","站立",1],
+["洗う","あらう","洗",1],
+["入る","はいる","進入",1],
+["切る","きる","切、剪",1],
+["撮る","とる","拍（照）",1],
+["ある","ある","有（物品）",1],
+["使う","つかう","使用",1],
+["乗る","のる","搭乘",1],
+["話す","はなす","說話",1],
+["言う","いう","說",1],
+["上がる","あがる","上升",1],
+["変わる","かわる","改變（自動）",1],
+["かかる","かかる","花費（時間、金錢）",1],
+["決まる","きまる","決定（自動）",1],
+["閉まる","しまる","關上（自動）",1],
+["止まる","とまる","停止（自動）",1],
+["始まる","はじまる","開始（自動）",1],
+["見つかる","みつかる","找到（自動）",1],
+["消す","けす","關掉、擦掉",1],
+["壊す","こわす","弄壞",1],
+["冷やす","ひやす","冰鎮",1],
+["汚す","よごす","弄髒",1],
+["濡らす","ぬらす","弄濕",1],
+["泳ぐ","およぐ","游泳",1],
+["死ぬ","しぬ","死亡",1],
+["書く","かく","寫",1],
+["買う","かう","買",1],
+["会う","あう","見面",1],
+["習う","ならう","學習",1],
+["思う","おもう","想、認為",1],
+["持つ","もつ","拿、持有",1],
+["打つ","うつ","打",1],
+["帰る","かえる","回去",1],
+["走る","はしる","跑",1],
+["知る","しる","知道",1],
+["売る","うる","賣",1],
+["聞く","きく","聽、問",1],
+["歩く","あるく","走路",1],
+["着く","つく","抵達",1],
+["泣く","なく","哭",1],
+["急ぐ","いそぐ","趕快",1],
+["脱ぐ","ぬぐ","脫",1],
+["遊ぶ","あそぶ","玩",1],
+["呼ぶ","よぶ","呼叫",1],
+["飛ぶ","とぶ","飛",1],
+["運ぶ","はこぶ","搬運",1],
+["頼む","たのむ","拜託、點餐",1],
+["出す","だす","拿出、寄出",1],
+["押す","おす","按、推",1],
+["探す","さがす","尋找",1],
+["覚える","おぼえる","記住",2],
+["忘れる","わすれる","忘記",2],
+["食べる","たべる","吃",2],
+["降りる","おりる","下（車、山）",2],
+["答える","こたえる","回答",2],
+["いる","いる","有（人、動物）",2],
+["かける","かける","打（電話）、戴（眼鏡）",2],
+["起きる","おきる","起床",2],
+["寝る","ねる","睡覺",2],
+["着る","きる","穿",2],
+["上げる","あげる","舉起、提高",2],
+["変える","かえる","改變（他動）",2],
+["決める","きめる","決定（他動）",2],
+["閉める","しめる","關上（他動）",2],
+["止める","とめる","使停止、停（車）",2],
+["見つける","みつける","找到（他動）",2],
+["消える","きえる","消失、熄滅",2],
+["壊れる","こわれる","壞掉",2],
+["冷える","ひえる","變冷",2],
+["汚れる","よごれる","變髒",2],
+["濡れる","ぬれる","淋濕",2],
+["見る","みる","看",2],
+["出る","でる","出去、出來",2],
+["借りる","かりる","借入",2],
+["浴びる","あびる","淋（浴）",2],
+["教える","おしえる","教",2],
+["考える","かんがえる","思考",2],
+["疲れる","つかれる","累",2],
+["開ける","あける","打開",2],
+["する","する","做",3],
+["結婚する","けっこんする","結婚",3],
+["来る","くる","來",3],
+["勉強する","べんきょうする","讀書",3],
+["散歩する","さんぽする","散步",3]
+];
+const G1={う:["って","う・つ・る → って"],つ:["って","う・つ・る → って"],る:["って","う・つ・る → って"],
+む:["んで","む・ぶ・ぬ → んで"],ぶ:["んで","む・ぶ・ぬ → んで"],ぬ:["んで","む・ぶ・ぬ → んで"],
+く:["いて","く → いて"],ぐ:["いで","ぐ → いで"],す:["して","す → して"]};
+const GN={1:"一類動詞（五段）",2:"二類動詞（一段）",3:"三類動詞（不規則）"};
+function te(v){const r=te0(v);return v[4]&&v[4]!==r[0]?[v[4],"自訂答案"]:r}
+function te0(v){const[d,,,g]=v,s=d.slice(0,-1);
+ if(d==="来る")return["来て","来る → 来て（讀音 くる → きて）"];
+ if(g===3)return[d.slice(0,-2)+"して","する → して（する 的前面不變）"];
+ if(g===2)return[s+"て","去掉 る，直接加 て"];
+ if(d==="行く")return["行って","行く 是例外！く 本來是 いて，但這個字要變 って"];
+ const r=G1[d.slice(-1)]||["て","（請自行確認規則）"];return[s+r[0],r[1]];}
+const SUF=["って","んで","いて","いで","して","て"];
+const MI={う:"い",く:"き",ぐ:"ぎ",す:"し",つ:"ち",ぬ:"に",ぶ:"び",む:"み",る:"り"};
+function masu(s,g){if(s==="来る")return"来ます";if(s==="くる")return"きます";
+ if(g===3)return s.slice(0,-2)+"します";if(g===2)return s.slice(0,-1)+"ます";
+ return s.slice(0,-1)+(MI[s.slice(-1)]||"")+"ます"}
+function catKey(v){const d=v[0];if(v[3]!==1)return"g"+v[3];return d==="行く"?"x":d.slice(-1)}
+function balanced(list,n){const m={};list.forEach(v=>(m[catKey(v)]=m[catKey(v)]||[]).push(v));
+ const q=shuffle(Object.values(m)).map(shuffle),out=[];
+ while(out.length<n&&q.some(a=>a.length))q.forEach(a=>{if(a.length&&out.length<n)out.push(a.pop())});
+ return shuffle(out)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function options(v,ans){const s=v[0].slice(0,-1),cw=(v[5]||[]).slice(0,3);
+ let c=SUF.map(x=>s+x).filter(x=>x!==ans);
+ if(v[3]===3&&v[0]!=="来る")c=SUF.map(x=>v[0].slice(0,-2)+"す"+x).filter(x=>x!==ans);
+ const k=cw.filter(x=>x!==ans);return shuffle([ans,...k,...shuffle(c.filter(x=>!k.includes(x))).slice(0,3-k.length)])}
+const DEF=V.slice();
+let S={filter:0,mode:2,time:0,count:10,cur:{},timer:null,pool:[],i:0,score:0,wrong:[],done:false};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function parse(t){const ok=[],bad=[];t.split(/\r?\n/).forEach((l,n)=>{if(!l.trim())return;const p=l.split(/[,，]/).map(x=>x.trim());const g=+p[3];if(p.length<4||!p[0]||![1,2,3].includes(g)){bad.push(n+1);return}ok.push([p[0],p[1],p[2],g,p[4]||undefined,p.slice(5).filter(Boolean)])});return{ok,bad}}
+function toText(L=V){return L.map(v=>[v[0],v[1],v[2],v[3],v[4]||"",...(v[5]||[])].join(",").replace(/,+$/,"")).join("\n")}
+try{const t=localStorage.getItem("teQuizWords2");if(t){const p=parse(t).ok;if(p.length)V=p}}catch(e){}
+function chips(t,g,items){return `<p style="margin:0"><b>${t}</b></p><div class="chips">${items.map(([l,k])=>`<button class="chip" data-g="${g}" data-k="${k}" aria-pressed="${S[g]===k}">${l}</button>`).join("")}</div>`}
+function editor(){
+ app.innerHTML=`<h1>編輯題目與選項</h1><p class="sub">每行一題，用逗號分隔。</p>
+ <div class="card"><p><code>漢字,讀音,中文,類別</code>　類別填 1、2、3。<br>選填：後面接 <code>,正確答案,錯誤選項,錯誤選項,錯誤選項</code>，沒填的會自動產生。</p>
+ <p class="sub" lang="ja">例：飲む,のむ,喝,1　或　飲む,のむ,喝,1,飲んで,飲って,飲いで,飲して</p>
+ <textarea id="ta" spellcheck="false">${esc(toText())}</textarea>
+ <p id="em" style="color:var(--ng)"></p>
+ <button class="btn" id="save">儲存並返回</button>
+ <button class="btn ghost" id="reset">還原預設題庫</button>
+ <button class="btn ghost" id="back">不儲存，返回</button>
+ <p class="sub" style="margin-top:14px;font-size:14px">題庫只存在你這個瀏覽器。要讓成員用同一份，請把上面的文字複製給他們貼進自己的編輯頁。</p></div>`;
+ const ta=document.getElementById("ta");
+ document.getElementById("save").onclick=()=>{const r=parse(ta.value),em=document.getElementById("em");
+  if(r.bad.length){em.textContent="第 "+r.bad.join("、")+" 行格式不對（至少要有 4 欄，第 4 欄是 1、2 或 3）";return}
+  if(!r.ok.length){em.textContent="還沒有任何題目";return}
+  V=r.ok;try{localStorage.setItem("teQuizWords2",toText())}catch(e){}home()};
+ document.getElementById("reset").onclick=()=>{ta.value=toText(DEF)};
+ document.getElementById("back").onclick=home;
+}
+const app=document.getElementById("app");
+function home(){
+ app.innerHTML=`<h1>動詞變て型練習</h1>
+ <p class="sub">看到動詞，選出正確的て型。答完會告訴你為什麼。</p>
+ <div class="card">
+ ${chips("想練習哪一類？","filter",[["全部",0],["一類",1],["二類",2],["三類",3]])}
+ ${chips("題目給什麼形？","mode",[["辭書形",0],["ます形",1],["混合",2]])}
+ ${chips("每題限時","time",[["不限時",0],["5 秒",5],["10 秒",10],["20 秒",20]])}
+ ${chips("題數","count",[["5 題",5],["10 題",10],["20 題",20],["全部",999]])}
+ <button class="btn" id="go">開始（${Math.min(S.count,V.filter(v=>!S.filter||v[3]===S.filter).length)} 題）</button>
+ <button class="btn ghost" id="edit">編輯題目與選項（目前 ${V.length} 題）</button>
+ <details><summary>先複習變化規則</summary><div class="scroll"><table>
+ <tr><th>類別</th><th>辭書形結尾</th><th>て型</th><th>例</th></tr>
+ <tr><td>一類</td><td>う・つ・る</td><td>って</td><td>買う → 買って</td></tr>
+ <tr><td>一類</td><td>む・ぶ・ぬ</td><td>んで</td><td>飲む → 飲んで</td></tr>
+ <tr><td>一類</td><td>く</td><td>いて</td><td>書く → 書いて</td></tr>
+ <tr><td>一類</td><td>ぐ</td><td>いで</td><td>泳ぐ → 泳いで</td></tr>
+ <tr><td>一類</td><td>す</td><td>して</td><td>話す → 話して</td></tr>
+ <tr><td>二類</td><td>去る＋て</td><td>て</td><td>食べる → 食べて</td></tr>
+ <tr><td>三類</td><td>する／来る</td><td>して／来て</td><td>勉強する → 勉強して</td></tr>
+ <tr><td>例外</td><td>行く</td><td>行って</td><td>不是 行いて！</td></tr></table></div></details></div>`;
+ app.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;S[b.dataset.g]=+b.dataset.k;home()};
+ document.getElementById("edit").onclick=editor;
+ document.getElementById("go").onclick=()=>start(V.filter(v=>!S.filter||v[3]===S.filter));
+}
+function start(list){if(!list.length){document.getElementById("go").textContent="這一類目前沒有題目";return}S.pool=balanced(list,S.count);S.i=0;S.score=0;S.wrong=[];ask()}
+function ask(){
+ const v=S.pool[S.i],[ans,rule]=te(v),opts=options(v,ans),m=S.mode===1||(S.mode===2&&Math.random()<.5),disp=m?masu(v[0],v[3]):v[0],rd=m?masu(v[1],v[3]):v[1];S.done=false;S.cur={m,disp};
+ app.innerHTML=`<div class="bar"><span>第 ${S.i+1} / ${S.pool.length} 題</span><span>答對 ${S.score}</span></div>
+ <div class="track"><div class="fill" style="width:${S.i/S.pool.length*100}%"></div></div>
+ ${S.time?'<div class="track tt"><div class="fill" id="tf" style="width:100%"></div></div>':""}
+ <div class="card"><div class="verb" lang="ja">${disp}</div><div class="read" lang="ja">${rd===disp?"&nbsp;":rd}</div><div class="mean">${v[2]}</div>
+ <div class="ask">${m?"ます形 → て型是哪一個？":"て型是哪一個？"}</div>
+ <div class="opts">${opts.map((o,k)=>`<button class="opt" lang="ja" data-o="${o}" aria-label="選項 ${k+1}：${o}">${o}</button>`).join("")}</div>
+ <div id="fb"></div></div>`;
+ app.querySelector(".opts").onclick=e=>{const b=e.target.closest(".opt");if(b&&!S.done)pick(b,v,ans,rule)};
+ clearInterval(S.timer);
+ if(S.time){const t0=Date.now(),T=S.time*1000;S.timer=setInterval(()=>{const r=Math.max(0,1-(Date.now()-t0)/T),f=document.getElementById("tf");if(f){f.style.width=r*100+"%";f.style.background=r<.3?"var(--ng)":"var(--ai)"}if(r<=0){clearInterval(S.timer);if(!S.done)pick(null,v,ans,rule)}},100)}
+}
+function pick(b,v,ans,rule){
+ S.done=true;clearInterval(S.timer);const right=!!b&&b.dataset.o===ans;
+ document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.o===ans)x.classList.add("ok")});
+ if(right)S.score++;else{if(b)b.classList.add("ng");S.wrong.push({v,ans,rule,disp:S.cur.m?S.cur.disp+"（"+v[0]+"）":v[0],pick:b?b.dataset.o:"時間到"})}
+ let p=0;while(p<v[0].length&&p<ans.length&&v[0][p]===ans[p])p++;
+ const last=S.i===S.pool.length-1;
+ document.getElementById("fb").innerHTML=`<div class="fb ${right?"ok":"ng"}"><b>${right?"答對了！":(b?"差一點，":"時間到！")+"答案是 "+ans}</b>
+ ${S.cur.m?`<div class="sub" lang="ja" style="margin:4px 0">${S.cur.disp} 的辭書形是 ${v[0]}</div>`:""}<div class="morph" lang="ja">${v[0].slice(0,p)}<b>${v[0].slice(p)}</b> → ${ans.slice(0,p)}<b>${ans.slice(p)}</b></div>
+ <span class="tag">${GN[v[3]]}</span> <span>${rule}</span></div>
+ <button class="btn" id="next" style="margin-top:14px">${last?"看結果":"下一題"}</button>`;
+ const n=document.getElementById("next");n.focus();
+ n.onclick=()=>{S.i++;S.i<S.pool.length?ask():result()};
+}
+function result(){
+ const n=S.pool.length,pct=S.score/n;
+ const msg=pct===1?"全對！て型已經在你手上了。":pct>=.7?"不錯，再看看錯的那幾題就穩了。":"沒關係，先看一下規則表再來一次。";
+ app.innerHTML=`<h1>練習結果</h1><div class="card"><div class="score">${S.score} / ${n}</div><p class="ask">${msg}</p>
+ ${S.wrong.length?`<p><b>答錯的字</b></p>`+S.wrong.map(w=>`<div class="wrong"><span lang="ja" style="font-size:20px;font-weight:700">${w.disp} → ${w.ans}</span><br><span class="sub">${w.rule}（你選了 <span lang="ja">${w.pick}</span>）</span></div>`).join(""):""}
+ ${S.wrong.length?`<button class="btn" id="redo" style="margin-top:16px">只練答錯的</button>`:""}
+ <button class="btn ghost" id="again">回首頁再來一次</button></div>`;
+ if(S.wrong.length)document.getElementById("redo").onclick=()=>start(S.wrong.map(w=>w.v));
+ document.getElementById("again").onclick=home;
+}
+document.addEventListener("keydown",e=>{
+ if(!S.done&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll(".opt")[+e.key-1];if(o)o.click()}
+});
+home();
+</script>
+</body>
+</html>
